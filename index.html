@@ -135,9 +135,9 @@ body:not(.touch) #play:not(.edit) button.g:is([data-k=l],[data-k=r],[data-k=g],[
 const $=i=>document.getElementById(i),T=THREE,rnd=(a,b)=>a+Math.random()*(b-a);
 let set={q:1,t:1};try{set=Object.assign(set,JSON.parse(localStorage.hf))}catch(e){}
 const R=new T.WebGLRenderer({antialias:true});document.body.prepend(R.domElement);
-const blobM=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x000000,alphaMap:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,6,32,32,32);r.addColorStop(0,'#bbb');r.addColorStop(.65,'#777');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})()});
-// soft fake shadow, used by the Calm level instead of real shadows
-function blob(parent,w,l){const m=new T.Mesh(new T.PlaneGeometry(w*1.35,l*1.2),blobM);m.rotation.x=-Math.PI/2;m.position.y=.02;parent.add(m)}
+const blobM=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x000000,alphaMap:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,6,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.65,'#ddd');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})()});
+// soft shadow under every car: shown in Default and Ultra, hidden in Low
+function blob(parent,w,l){const m=new T.Mesh(new T.PlaneGeometry(w*1.6,l*1.3),blobM);m.rotation.x=-Math.PI/2;m.position.y=.03;parent.add(m)}
 R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.1,900);
 function canvas(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
@@ -960,7 +960,7 @@ function wxFrame(dt,on){
 function reflect(){const keep=new Set(cars.map(c=>c.g)),hidden=W.children.filter(o=>o.visible&&!keep.has(o)),bg=S.background,auto=R.shadowMap.autoUpdate;
   hidden.forEach(o=>o.visible=false);mirror.visible=false;blobM.visible=false;fxG.visible=false;S.background=null;R.shadowMap.autoUpdate=false;S.scale.y=-1;const sky_=nightG.visible,gl_=glint.visible;nightG.visible=glint.visible=false;
   R.setClearColor(0x000000,0);R.setRenderTarget(mirrorRT);R.render(S,cam);
-  S.scale.y=1;nightG.visible=sky_;glint.visible=gl_;fxG.visible=true;S.background=bg;R.shadowMap.autoUpdate=auto;R.setClearColor(0x000000,1);hidden.forEach(o=>o.visible=true)}
+  S.scale.y=1;nightG.visible=sky_;glint.visible=gl_;fxG.visible=true;blobM.visible=!!set.sh;S.background=bg;R.shadowMap.autoUpdate=auto;R.setClearColor(0x000000,1);hidden.forEach(o=>o.visible=true)}
 function draw(){FX.uTime.value=clock;
   const road=state=='play'||state=='crash',lit=honking()&&pick!=1;beam.intensity=lit?5:0;
   for(const l of lod){const far=state=='play'||state=='crash';l.hi.visible=!far;l.lo.visible=far}
@@ -1000,7 +1000,7 @@ $('ui').addEventListener('pointermove',e=>{if(!editing()||!drag)return;const u=$
 addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
 $('ui').addEventListener('click',e=>{if(editing()&&e.target.closest('button.g'))e.stopPropagation()},true);
 showSens();place(set.layout);
-function apply(){set.q=set.sh?1:0;paints.forEach(gloss);blobM.visible=!set.sh;document.body.classList.toggle('calm',!set.sh);R.toneMappingExposure=1;
+function apply(){set.q=set.sh?1:0;paints.forEach(gloss);blobM.visible=!!set.sh;document.body.classList.toggle('calm',!set.sh);R.toneMappingExposure=1;
   document.querySelectorAll('[data-sh]').forEach(b=>b.classList.toggle('sel',+b.dataset.sh==set.sh));
   const size=set.sh==2?2048:1024;if(size!=shadowSize){shadowSize=size;sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null}
   roadM.roughness=WX.rain?.3:set.sh==2?.5:.85;roadM.color.setScalar(WX.rain?.6:1);$('rd').textContent='Render distance: '+['Near','Medium','Far'][set.d];const drive=state=='play'||state=='crash';R.setPixelRatio(Math.min(devicePixelRatio,set.q?(drive?(set.sh==2?uRes:1.75):1.25):1));sun.castShadow=spot.castShadow=!!set.q;
